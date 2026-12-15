@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-english-buddy = "english_buddy:desktop:main"
+english-buddy = "english_buddy.desktop:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
