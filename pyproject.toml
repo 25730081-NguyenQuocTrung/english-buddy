@@ -1,7 +1,7 @@
 [project]
 name = "english-buddy"
 version = "0.1.0"
-description = "Add your description here"
+description = "Ứng dụng flashcard và quiz học tiếng Anh cho macOS và Windows"
 readme = "README.md"
 authors = [
     { name = "quoctrungnguyen", email = "25730081@ms.uit.edu.vn" }
@@ -15,7 +15,17 @@ dependencies = [
 ]
 
 [project.scripts]
-english-buddy = "english_buddy:main"
+english-buddy = "english_buddy:desktop:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
 
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
