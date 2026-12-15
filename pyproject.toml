@@ -7,7 +7,12 @@ authors = [
     { name = "quoctrungnguyen", email = "25730081@ms.uit.edu.vn" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "flask>=3.1.3",
+    "flask-sqlalchemy>=3.1.1",
+    "platformdirs>=4.15.1",
+    "pywebview>=6.2.1",
+]
 
 [project.scripts]
 english-buddy = "english_buddy:main"
@@ -15,3 +20,10 @@ english-buddy = "english_buddy:main"
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
