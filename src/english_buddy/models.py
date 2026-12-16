@@ -57,3 +57,13 @@
 #   Tạo thêm một Deck trùng tên thì commit phải báo IntegrityError.
 #   Kiểm tra xong thì xoá file thu.db.
 # =============================================================================
+from datetime import UTC, datetime
+
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+
+def utcnow() -> datetime:
+    """Naive UTC timestamp (SQLite stores datetimes without timezone)."""
+    return datetime.now(UTC).replace(tzinfo=None)
