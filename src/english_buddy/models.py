@@ -67,3 +67,9 @@ db = SQLAlchemy()
 def utcnow() -> datetime:
     """Naive UTC timestamp (SQLite stores datetimes without timezone)."""
     return datetime.now(UTC).replace(tzinfo=None)
+    class Deck(db.Model):
+    __tablename__ = "deck"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False, unique=True)
+    description = db.Column(db.Text, default="")
