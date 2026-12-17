@@ -45,3 +45,18 @@ def review(state: SrsState, grade: Grade, now: datetime) -> tuple[SrsState, date
     new = SrsState(ease=ease, interval_days=interval, repetitions=state.repetitions + 1)
     return new, now + timedelta(days=interval)
 
+
+def humanize(delta: timedelta) -> str:
+    """Short Vietnamese duration, e.g. '10 phút', '6 ngày'."""
+    minutes = max(1, round(delta.total_seconds() / 60))
+    if minutes < 60:
+        return f"{minutes} phút"
+    hours = round(minutes / 60)
+    if hours < 24:
+        return f"{hours} giờ"
+    days = round(hours / 24)
+    if days < 30:
+        return f"{days} ngày"
+    if days < 365:
+        return f"{round(days / 30)} tháng"
+    return f"{round(days / 365)} năm"

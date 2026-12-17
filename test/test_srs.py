@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from english_buddy.srs import MIN_EASE, Grade, SrsState, review
+from english_buddy.srs import MIN_EASE, Grade, SrsState, humanize, review
 
 NOW = datetime(2026, 1, 1, 12, 0)
 
@@ -37,3 +37,9 @@ def test_ease_never_below_minimum():
     state, _ = review(state, Grade.AGAIN, NOW)
     assert state.ease == MIN_EASE
 
+
+def test_humanize():
+    assert humanize(timedelta(minutes=10)) == "10 phút"
+    assert humanize(timedelta(hours=3)) == "3 giờ"
+    assert humanize(timedelta(days=6)) == "6 ngày"
+    assert humanize(timedelta(days=90)) == "3 tháng"
