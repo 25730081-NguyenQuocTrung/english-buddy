@@ -17,9 +17,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     db.init_app(app)
 
+    from .manage import bp as manage_bp
     from .routes import bp
 
     app.register_blueprint(bp)
+    app.register_blueprint(manage_bp)
 
     with app.app_context():
         db.create_all()
