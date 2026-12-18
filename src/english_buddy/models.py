@@ -6,6 +6,15 @@
 # - Import: datetime và UTC từ datetime; SQLAlchemy từ flask_sqlalchemy.
 # - Tạo `db = SQLAlchemy()`, CHƯA gắn app (gắn sau trong __init__.py, xem mục 4).
 # - Viết hàm `utcnow()` trả về giờ UTC KHÔNG kèm múi giờ (SQLite không lưu múi giờ).
+from datetime import UTC, datetime
+
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
 #
 # ---- 2. class Deck(db.Model): bộ thẻ ---------------------------------------
 # Deck chỉ chứa tên và mô tả. Số thẻ và tiến độ KHÔNG lưu thành cột, mà tính khi cần.
@@ -43,6 +52,42 @@
 #                     (có () thì mọi thẻ dùng chung một mốc giờ lúc app khởi động)
 #
 #   deck           relationship tới "Deck", back_populates="cards"
+class Card(db.Model):
+    __tablename__ = "card"
+
+    # Identification
+    id = db.Column(db.Integer, primary_key=True)
+
+    deck_id = db.Column(
+        db.Integer,
+        db.ForeignKey("deck.id"),
+        nullable=False,
+        index=True,
+    )
+
+    # Vocabulary content
+    word = db.Column(db.String(200), nullable=False)
+    meaning = db.Column(db.String(500), nullable=False)
+    phonetic = db.Column(db.String(200), default="")
+    example = db.Column(db.Text, default="")
+
+    # SM-2 review state
+    ease = db.Column(db.Float, nullable=False, default=2.5)
+    interval_days = db.Column(db.Integer, nullable=False, default=0)
+    repetitions = db.Column(db.Integer, nullable=False, default=0)
+
+    due = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utcnow,
+        index=True,
+    )
+
+    # Relationship
+    deck = db.relationship(
+        "Deck",
+        back_populates="cards",
+    )
 #
 # ---- 4. Việc cần làm ngoài file này ---------------------------------------
 # Trong __init__.py, hàm create_app():
