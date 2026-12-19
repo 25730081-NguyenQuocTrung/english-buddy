@@ -25,5 +25,8 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     with app.app_context():
         db.create_all()
+        if not app.config.get("TESTING"):
+            from .seed import seed_sample_deck_once
 
+            seed_sample_deck_once()
     return app
