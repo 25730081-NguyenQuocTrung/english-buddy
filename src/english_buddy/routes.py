@@ -14,7 +14,19 @@ def humanize_filter(delta):
 
 @bp.get("/")
 def index():
-    return todo("Trang chủ", "05")
+    now = utcnow()
+    decks = [
+        {
+            "deck": d,
+            "total": d.cards.count(),
+            "due": d.due_count(now),
+            "learned": d.cards.filter(Card.repetitions > 0).count(),
+        }
+        for d in Deck.query.order_by(Deck.name).all()
+    ]
+    total_due = sum(d["due"] for d in decks)
+    first_due = next((d["deck"] for d in decks if d["due"]), None)
+    return render_template("index.html", decks=decks, total_due=total_due, first_due=first_due)
 
 
 # ---------- Flashcards ----------
