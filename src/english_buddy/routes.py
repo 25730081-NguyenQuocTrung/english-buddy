@@ -14,7 +14,6 @@ GRADE_LABELS = [
     (srs.Grade.EASY, "Dễ", "easy"),
 ]
 
-
 @bp.app_template_filter("humanize")
 def humanize_filter(delta):
     return srs.humanize(delta)
@@ -22,7 +21,20 @@ def humanize_filter(delta):
 
 @bp.get("/")
 def index():
-    return todo("Trang chủ", "05")
+    now = utcnow()
+    decks = [
+        {
+            "deck": d,
+            "total": d.cards.count(),
+            "due": d.due_count(now),
+            "learned": d.cards.filter(Card.repetitions > 0).count(),
+        }
+        for d in Deck.query.order_by(Deck.name).all()
+    ]
+    total_due = sum(d["due"] for d in decks)
+    first_due = next((d["deck"] for d in decks if d["due"]), None)
+    return render_template("index.html", decks=decks, total_due=total_due, first_due=first_due)
+
 
 
 # ---------- Flashcards ----------
@@ -68,6 +80,7 @@ def study(deck_id: int):
     )
 
 
+
 @bp.post("/cards/<int:card_id>/review")
 def review(card_id: int):
     card = db.get_or_404(Card, card_id)
@@ -97,6 +110,7 @@ def review(card_id: int):
     return redirect(url_for("main.study", deck_id=card.deck_id))
 
 
+
 # ---------- Quiz ----------
 
 
@@ -108,3 +122,4 @@ def quiz(deck_id: int):
 @bp.post("/decks/<int:deck_id>/quiz")
 def grade_quiz(deck_id: int):
     return todo("Quiz", "08")
+
