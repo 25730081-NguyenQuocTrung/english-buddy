@@ -9,9 +9,9 @@
   <p class="lead">
     Cần ít nhất 2 từ. Thêm từ vào bộ “{{ deck.name }}” rồi quay lại.
   </p>
-  <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=deck.id) }}"
-    >Thêm thẻ</a
-  >
+  <div class="done-actions">
+    <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=deck.id) }}">Thêm thẻ</a>
+  </div>
 </section>
 {% else %}
 <div class="quiz-progress" aria-hidden="true"><span id="quiz-bar"></span></div>
