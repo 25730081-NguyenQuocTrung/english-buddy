@@ -1,14 +1,7 @@
-from flask import (
-    Blueprint,
-    abort,
-    redirect,
-    render_template,
-    request,
-    url_for,
-)  # noqa: F401
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from . import srs
-from .models import Card, Deck, db, utcnow  # noqa: F401
+from .models import Card, Deck, db, utcnow
 from .quiz import build_quiz
 
 bp = Blueprint("main", __name__)

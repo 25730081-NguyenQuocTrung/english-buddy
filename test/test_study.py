@@ -5,7 +5,6 @@ import pytest
 from english_buddy import create_app, srs
 from english_buddy.models import Card, Deck, db, utcnow
 
-
 # ---------- Fixtures ----------
 
 
