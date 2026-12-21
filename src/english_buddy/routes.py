@@ -1,8 +1,15 @@
-from flask import Blueprint, abort, redirect, render_template, request, url_for  # noqa: F401
+from flask import (
+    Blueprint,
+    abort,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)  # noqa: F401
 
 from . import srs
 from .models import Card, Deck, db, utcnow  # noqa: F401
-from .placeholder import todo
+from .quiz import build_quiz
 
 bp = Blueprint("main", __name__)
 
@@ -13,6 +20,7 @@ GRADE_LABELS = [
     (srs.Grade.GOOD, "Nhớ", "good"),
     (srs.Grade.EASY, "Dễ", "easy"),
 ]
+
 
 @bp.app_template_filter("humanize")
 def humanize_filter(delta):
@@ -33,8 +41,9 @@ def index():
     ]
     total_due = sum(d["due"] for d in decks)
     first_due = next((d["deck"] for d in decks if d["due"]), None)
-    return render_template("index.html", decks=decks, total_due=total_due, first_due=first_due)
-
+    return render_template(
+        "index.html", decks=decks, total_due=total_due, first_due=first_due
+    )
 
 
 # ---------- Flashcards ----------
@@ -58,12 +67,14 @@ def study(deck_id: int):
         for grade, label, css in GRADE_LABELS:
             _, due = srs.review(state, grade, now)
 
-            choices.append({
-                "grade": grade,
-                "label": label,
-                "css": css,
-                "after": due - now,
-            })
+            choices.append(
+                {
+                    "grade": grade,
+                    "label": label,
+                    "css": css,
+                    "after": due - now,
+                }
+            )
     else:
         upcoming = deck.cards.order_by(Card.due).first()
 
@@ -78,7 +89,6 @@ def study(deck_id: int):
         choices=choices,
         next_due_in=next_due_in,
     )
-
 
 
 @bp.post("/cards/<int:card_id>/review")
@@ -110,16 +120,44 @@ def review(card_id: int):
     return redirect(url_for("main.study", deck_id=card.deck_id))
 
 
-
 # ---------- Quiz ----------
 
 
 @bp.get("/decks/<int:deck_id>/quiz")
 def quiz(deck_id: int):
-    return todo("Quiz", "08")
+    deck = db.get_or_404(Deck, deck_id)
+    cards = []
+    for c in deck.cards:
+        cards.append((c.id, c.word, c.meaning))
+    questions = build_quiz(cards)
+    return render_template(
+        "quiz.html",
+        deck=deck,
+        questions=questions,
+    )
 
 
 @bp.post("/decks/<int:deck_id>/quiz")
 def grade_quiz(deck_id: int):
-    return todo("Quiz", "08")
+    deck = db.get_or_404(Deck, deck_id)
+    submitted_card_ids = []
+    for i in request.form.getlist("card_id"):
+        submitted_card_ids.append(int(i))
+    cards = {}
+    for c in deck.cards.filter(Card.id.in_(submitted_card_ids)):
+        cards[c.id] = c
 
+    results = []
+    for cid in submitted_card_ids:
+        card = cards.get(cid)
+        if card is None:
+            continue
+        chosen = request.form.get(f"answer_{cid}", "")
+        results.append((card, chosen, chosen == card.meaning))
+    score = sum(ok for _, _, ok in results)
+    return render_template(
+        "quiz_result.html",
+        deck=deck,
+        results=results,
+        score=score,
+    )
