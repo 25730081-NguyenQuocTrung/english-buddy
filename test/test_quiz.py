@@ -1,5 +1,6 @@
 import random
-from english_buddy.quiz import build_quiz, Question
+
+from english_buddy.quiz import build_quiz
 
 CARDS = [(i, f"word{i}", f"meaning{i}") for i in range(10)]
 
