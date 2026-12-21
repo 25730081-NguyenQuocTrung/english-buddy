@@ -1,7 +1,8 @@
 """Creating, editing and deleting decks and cards."""
 
+import unicodedata
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from sqlalchemy import func
 
 from .models import Card, Deck, db, utcnow
 
@@ -18,6 +19,15 @@ def _clean(form, field: str) -> str:
     return " ".join((form.get(field) or "").split())  # trim + collapse whitespace
 
 
+def _key(text: str) -> str:
+    """Comparison key ignoring case. Done in Python: SQLite's LOWER() only handles ASCII."""
+    return unicodedata.normalize("NFC", text).casefold()
+
+
+def _same_text(a: str, b: str) -> bool:
+    return _key(a) == _key(b)
+
+
 def validate_deck(form, deck: Deck | None = None) -> tuple[dict, dict]:
     data = {"name": _clean(form, "name"), "description": (form.get("description") or "").strip()}
     errors = {}
@@ -26,10 +36,10 @@ def validate_deck(form, deck: Deck | None = None) -> tuple[dict, dict]:
     elif len(data["name"]) > DECK_NAME_MAX:
         errors["name"] = f"Tên bộ thẻ tối đa {DECK_NAME_MAX} ký tự."
     else:
-        q = Deck.query.filter(func.lower(Deck.name) == data["name"].lower())
+        q = db.session.query(Deck.name)
         if deck is not None:
             q = q.filter(Deck.id != deck.id)
-        if q.first():
+        if any(_same_text(name, data["name"]) for (name,) in q):
             errors["name"] = "Đã có bộ thẻ trùng tên. Chọn tên khác."
     return data, errors
 
@@ -46,10 +56,10 @@ def validate_card(form, deck: Deck, card: Card | None = None) -> tuple[dict, dic
         if field not in errors and len(data[field]) > limit:
             errors[field] = f"Tối đa {limit} ký tự."
     if "word" not in errors:
-        q = deck.cards.filter(func.lower(Card.word) == data["word"].lower())
+        q = db.session.query(Card.word).filter(Card.deck_id == deck.id)
         if card is not None:
             q = q.filter(Card.id != card.id)
-        if q.first():
+        if any(_same_text(word, data["word"]) for (word,) in q):
             errors["word"] = f"“{data['word']}” đã có trong bộ thẻ này."
     return data, errors
 
