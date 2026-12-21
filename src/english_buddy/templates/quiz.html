@@ -1,0 +1,59 @@
+{% extends "base.html" %} {% block title %}{{ deck.name }}: quiz{% endblock %}
+{% block body_class %}quiz{% endblock %} {% block topbar %}
+<span class="topbar-context">Quiz: {{ deck.name }}</span>
+{% if questions|length >= 2 %}
+<span class="topbar-meta" id="quiz-counter">{{ questions|length }} câu</span>
+{% endif %} {% endblock %} {% block content %} {% if questions|length < 2 %}
+<section class="done">
+  <h1>Bộ thẻ này chưa đủ từ để tạo quiz</h1>
+  <p class="lead">
+    Cần ít nhất 2 từ. Thêm từ vào bộ “{{ deck.name }}” rồi quay lại.
+  </p>
+  <a class="btn btn-ink" href="{{ url_for('manage.deck', deck_id=deck.id) }}"
+    >Thêm thẻ</a
+  >
+</section>
+{% else %}
+<div class="quiz-progress" aria-hidden="true"><span id="quiz-bar"></span></div>
+<form method="post" id="quiz-form" class="quiz-form">
+  {% for q in questions %}
+  <fieldset
+    class="question"
+    data-answer="{{ q.answer }}"
+    {%
+    if
+    not
+    loop.first
+    %}hidden{%
+    endif
+    %}
+  >
+    <legend class="question-prompt">
+      <span class="question-word">{{ q.word }}</span>
+      <span class="question-ask">nghĩa là gì?</span>
+    </legend>
+    <input type="hidden" name="card_id" value="{{ q.card_id }}" />
+    <div class="options">
+      {% for opt in q.options %}
+      <label class="option">
+        <input
+          type="radio"
+          name="answer_{{ q.card_id }}"
+          value="{{ opt }}"
+          required
+        />
+        <kbd>{{ loop.index }}</kbd>
+        <span class="option-text">{{ opt }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="feedback" aria-live="polite"></p>
+  </fieldset>
+  {% endfor %}
+  <div class="quiz-nav">
+    <button type="button" class="btn btn-ink btn-lg" id="quiz-next" disabled>
+      Câu tiếp theo
+    </button>
+  </div>
+</form>
+{% endif %} {% endblock %}
