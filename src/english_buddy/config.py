@@ -1,3 +1,10 @@
+"""Cấu hình CSDL.
+
+Biến môi trường:
+- ENGLISH_STUDY_DB: đường dẫn file SQLite.
+- DATABASE_URL: URL SQLAlchemy đầy đủ (vd MySQL), được ưu tiên hơn file SQLite.
+"""
+
 import os
 from pathlib import Path
 
@@ -17,4 +24,7 @@ def database_path() -> Path:
 
 
 def default_database_uri() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if url:  # chưa đặt hoặc để trống (DATABASE_URL=) thì dùng SQLite
+        return url
     return f"sqlite:///{database_path().as_posix()}"
