@@ -6,13 +6,13 @@ from english_buddy.models import Card, Deck, db, utcnow
 
 
 @pytest.fixture
-def app():
+def app(database_uri):
     """Create an isolated Flask app for testing."""
     app = Flask(__name__)
 
     app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
+        SQLALCHEMY_DATABASE_URI=database_uri,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
     )
 

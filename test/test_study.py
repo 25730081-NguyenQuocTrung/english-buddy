@@ -9,11 +9,11 @@ from english_buddy.models import Card, Deck, db, utcnow
 
 
 @pytest.fixture
-def app():
+def app(database_uri):
     app = create_app(
         {
             "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+            "SQLALCHEMY_DATABASE_URI": database_uri,
         }
     )
 
