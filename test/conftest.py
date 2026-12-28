@@ -16,7 +16,8 @@ egg,quả trứng,,
 """
 
 
-def _test_database_uri() -> str:
+@pytest.fixture
+def database_uri() -> str:
     """In-memory SQLite, or the MySQL database in TEST_DATABASE_URL."""
     uri = os.environ.get("TEST_DATABASE_URL")
     if not uri:
@@ -30,8 +31,8 @@ def _test_database_uri() -> str:
 
 
 @pytest.fixture
-def app():
-    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": _test_database_uri()})
+def app(database_uri):
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": database_uri})
     with app.app_context():
         db.drop_all()  # leftovers of an interrupted run
         db.create_all()

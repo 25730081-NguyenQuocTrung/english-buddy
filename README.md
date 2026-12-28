@@ -2,17 +2,17 @@
 
 Ứng dụng flashcard và quiz học tiếng Anh cho macOS và Windows.
 
-> **Trạng thái:** đang ở giai đoạn khởi tạo (v0.1.0). Hiện app chỉ có một web server Flask
-> với trang chủ trả về `Hello from english-buddy!`. Phần flashcard, quiz, cơ sở dữ liệu
-> và cửa sổ desktop sẽ được làm tiếp.
+> **Trạng thái (v0.1.0):** đã có quản lý bộ thẻ, ôn flashcard theo lịch lặp lại ngắt quãng và
+> quiz trắc nghiệm, lưu dữ liệu bằng SQLite hoặc MySQL. Cửa sổ desktop và file cài đặt sẽ làm tiếp.
 
 ## Công nghệ
 
 | Thành phần | Thư viện | Trạng thái |
 | --- | --- | --- |
 | Web server, routing | [Flask](https://flask.palletsprojects.com/) | Đang dùng |
-| Thư mục dữ liệu theo hệ điều hành | [platformdirs](https://github.com/tox-dev/platformdirs) | Có trong `config.py`, chưa nối vào app |
-| Cơ sở dữ liệu (SQLite) | [Flask-SQLAlchemy](https://flask-sqlalchemy.readthedocs.io/) | Đã cài, chưa dùng |
+| Thư mục dữ liệu theo hệ điều hành | [platformdirs](https://github.com/tox-dev/platformdirs) | Đang dùng |
+| Cơ sở dữ liệu (SQLite hoặc MySQL) | [Flask-SQLAlchemy](https://flask-sqlalchemy.readthedocs.io/) | Đang dùng |
+| Kết nối MySQL | [PyMySQL](https://pymysql.readthedocs.io/), cryptography | Đang dùng khi chạy với MySQL |
 | Cửa sổ ứng dụng desktop | [pywebview](https://pywebview.flowrl.com/) | Đã cài, chưa dùng |
 | Đóng gói file chạy | [PyInstaller](https://pyinstaller.org/) (dev) | Đã cài, chưa dùng |
 | Test, lint | pytest, Ruff (dev) | Đã cấu hình |
@@ -21,6 +21,7 @@
 
 - Python 3.12 trở lên
 - [uv](https://docs.astral.sh/uv/)
+- MySQL 8.4 (chỉ khi muốn dùng MySQL thay cho SQLite)
 
 ## Cài đặt
 
@@ -64,11 +65,22 @@ english-buddy/
 ├── pyproject.toml          # Thông tin dự án, thư viện, script, cấu hình pytest và Ruff
 ├── uv.lock                 # Khóa phiên bản thư viện (do uv quản lý)
 ├── .python-version         # Phiên bản Python của dự án (3.12)
-└── src/english_buddy/
-    ├── __init__.py         # create_app(): tạo app Flask và đăng ký blueprint
-    ├── server.py           # main(): đọc tham số dòng lệnh rồi chạy server
-    ├── routes.py           # Blueprint "main" chứa các route (hiện có "/")
-    └── config.py           # Đường dẫn file cơ sở dữ liệu SQLite
+├── .env.example            # Mẫu cấu hình MySQL, chép thành .env để dùng
+├── src/english_buddy/
+│   ├── __init__.py         # create_app(): tạo app Flask, database và đăng ký blueprint
+│   ├── server.py           # main(): đọc tham số dòng lệnh rồi chạy server
+│   ├── config.py           # Chọn database: DATABASE_URL hoặc file SQLite
+│   ├── models.py           # Các bảng: Deck, Card, AppMeta
+│   ├── seed.py             # Tạo bộ thẻ mẫu ở lần chạy đầu tiên
+│   ├── copy_data.py        # Chép dữ liệu từ SQLite sang MySQL
+│   ├── routes.py           # Trang chủ, ôn flashcard, quiz
+│   ├── manage.py           # Thêm, sửa, xoá bộ thẻ và thẻ
+│   ├── srs.py              # Thuật toán lặp lại ngắt quãng
+│   ├── quiz.py             # Tạo câu hỏi trắc nghiệm
+│   ├── data/               # Dữ liệu của bộ thẻ mẫu
+│   ├── static/             # CSS
+│   └── templates/          # Giao diện HTML
+└── test/                   # Test, chạy được trên cả SQLite và MySQL
 ```
 
 Luồng khởi động: lệnh `english-buddy` (khai báo trong `[project.scripts]`) gọi
@@ -87,7 +99,7 @@ def flashcards():
 
 ### Nơi lưu dữ liệu
 
-`config.py` xác định vị trí file cơ sở dữ liệu `english_study.db`:
+Mặc định, app dùng SQLite và lưu vào file `english_study.db`:
 
 - **macOS:** `~/Library/Application Support/EnglishStudy/english_study.db`
 - **Windows:** `%LOCALAPPDATA%\EnglishStudy\english_study.db`
@@ -98,26 +110,65 @@ def flashcards():
 ENGLISH_STUDY_DB=~/tmp/test.db uv run english-buddy
 ```
 
-> Lưu ý: hiện `create_app()` chưa gọi tới `config.py`, nên biến này chưa có tác dụng.
+### Dùng MySQL (tuỳ chọn)
+
+**1. Tạo database và user.** Đăng nhập MySQL 8.4 bằng `mysql -u root -p` (bỏ `-p` nếu `root` chưa có
+mật khẩu), rồi chạy các lệnh sau, thay `mat_khau_cua_ban` bằng mật khẩu của bạn:
+
+```sql
+CREATE DATABASE english_study CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;
+CREATE DATABASE english_study_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;
+CREATE USER 'english_study'@'localhost' IDENTIFIED BY 'mat_khau_cua_ban';
+GRANT ALL PRIVILEGES ON english_study.* TO 'english_study'@'localhost';
+GRANT ALL PRIVILEGES ON english_study_test.* TO 'english_study'@'localhost';
+```
+
+**2. Tạo file `.env`** rồi điền mật khẩu vào cả hai dòng. File này chứa mật khẩu nên không được commit.
+
+```bash
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+```
+
+**3. Chép dữ liệu cũ từ SQLite (nếu muốn giữ).** Phải làm trước khi mở app với MySQL lần đầu, vì
+script chỉ chép vào database chưa có bộ thẻ nào. File SQLite không bị thay đổi.
+
+```bash
+uv run --env-file .env python -m english_buddy.copy_data
+```
+
+**4. Chạy app với MySQL:**
+
+```bash
+uv run --env-file .env english-buddy
+```
+
+Bỏ `--env-file .env` thì app quay về dùng SQLite. Hai database độc lập: thẻ thêm ở bên này không
+xuất hiện ở bên kia.
 
 ## Phát triển
 
 ```bash
-uv run pytest          # Chạy test (trong thư mục tests/, chưa có file test nào)
+uv run pytest          # Chạy test trên SQLite trong RAM
 uv run ruff check .    # Kiểm tra lỗi code
 uv run ruff format .   # Định dạng code
 ```
 
+Chạy test trên MySQL trước khi gộp code:
+
+```bash
+uv run --env-file .env pytest
+```
+
+> Test xoá mọi bảng trong database ở `TEST_DATABASE_URL`, nên tên database này phải kết thúc bằng
+> `_test`. Mỗi lúc chỉ chạy một pytest với MySQL, vì hai lần chạy song song sẽ xoá bảng của nhau.
+
 Ruff được cấu hình độ dài dòng tối đa 100 ký tự, nhắm tới Python 3.12. Các nhóm luật được bật:
 `E`, `F`, `I` (sắp xếp import), `UP` (cú pháp Python mới), `B` (bugbear).
 
-Khi viết test, dùng `create_app(test_config)` để ghi đè cấu hình:
+Khi viết test, dùng fixture `client` (hoặc `app`) trong `test/conftest.py`. Fixture này tạo sẵn bộ thẻ
+"Test" có 5 thẻ, trên database đã chọn:
 
 ```python
-from english_buddy import create_app
-
-def test_index():
-    app = create_app({"TESTING": True})
-    client = app.test_client()
+def test_index(client):
     assert client.get("/").status_code == 200
 ```
