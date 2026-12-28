@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects import mysql
 

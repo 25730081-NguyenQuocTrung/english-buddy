@@ -2,13 +2,11 @@ import csv
 import io
 from importlib import resources
 
-from sqlalchemy import text
-
 from .models import AppMeta, Card, Deck, db
 
 SAMPLE_DECK_NAME = "Từ vựng cơ bản"
 
-# SQLite's PRAGMA user_version marks that first-run setup already happened,
+# This row in app_meta marks that first-run setup already happened,
 # so deleting every deck does not bring the sample deck back.
 SEEDED_KEY = "sample_deck_seeded"
 
